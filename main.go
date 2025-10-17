@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/plusev-terminal/go-plugin-common/datapipe"
+	"github.com/plusev-terminal/go-plugin-common/datapipe/controls"
 	dt "github.com/plusev-terminal/go-plugin-common/datapipe/types"
 	m "github.com/plusev-terminal/go-plugin-common/meta"
 	"github.com/plusev-terminal/go-plugin-common/plugin"
@@ -26,8 +27,8 @@ func (p *MyStrategyPlugin) GetMeta() m.Meta {
 	return m.Meta{
 		PluginID:    "my-strategy-node",                      // TODO: Unique plugin ID
 		Name:        "My Strategy Node",                      // TODO: Plugin display name
-		AppID:       "datapipes",                             // Must be "datapipes" for datapipe plugins
-		Category:    "Strategies",                            // Strategies, Indicators, Filters, Utilities
+		AppID:       "plusev_datapipes",                      // Must be "datapipes" for datapipe plugins
+		Category:    "Indicator",                             // Strategies, Indicators, Filters, Utilities
 		Description: "Example strategy node for DataPipes",   // TODO: Description
 		Author:      "Your Name",                             // TODO: Your name
 		Version:     "1.0.0",                                 // TODO: Version
@@ -78,34 +79,6 @@ func (p *MyStrategyPlugin) GetConfigFields() []plugin.ConfigField {
 	}
 }
 
-// GetGuiDefinition returns the GUI definition for the plugin configuration
-// Return nil to use default rendering from ConfigFields
-func (p *MyStrategyPlugin) GetGuiDefinition() *dt.GuiDefinition {
-	// You can customize the UI here or return nil for default rendering
-	return &dt.GuiDefinition{
-		Controls: []dt.GuiControl{
-			{
-				Label: "Fast MA Period",
-				Name:  "fast_period",
-				Type:  "number",
-				Options: map[string]any{
-					"min": 1,
-					"max": 100,
-				},
-			},
-			{
-				Label: "Slow MA Period",
-				Name:  "slow_period",
-				Type:  "number",
-				Options: map[string]any{
-					"min": 1,
-					"max": 200,
-				},
-			},
-		},
-	}
-}
-
 // OnInit is called when the plugin is initialized with user configuration
 func (p *MyStrategyPlugin) OnInit(config *plugin.ConfigStore) error {
 	p.config = config
@@ -127,29 +100,39 @@ func (p *MyStrategyPlugin) OnInit(config *plugin.ConfigStore) error {
 // RegisterCommands registers all command handlers
 func (p *MyStrategyPlugin) RegisterCommands(router *plugin.CommandRouter) {
 	router.Register(datapipe.CMD_PROCESS, p.handleProcess)
-	router.Register(datapipe.CMD_GET_CONNECTIONS, p.handleGetConnections)
+	router.Register(datapipe.CMD_GET_NODE_META, p.handleGetNodeMeta)
 }
 
 // ============================================================================
 // Command Handlers
 // ============================================================================
 
-func (p *MyStrategyPlugin) handleGetConnections(_ map[string]any) plugin.Response {
-	// Get active connections
-
-	return plugin.SuccessResponse(dt.Connections{
-		Inputs: []dt.NodePort{
-			// TODO: Define input ports and their accepted data types
-			{
-				Name:      "ohlcv",
-				DataTypes: []dt.DataType{dt.DataTypeOHLCVRecord},
+// handleGetNodeMeta returns the GUI definition for the plugin configuration and the connections.
+// Return nil to use default rendering from ConfigFields
+func (p *MyStrategyPlugin) handleGetNodeMeta(_ map[string]any) plugin.Response {
+	// You can customize the UI here or return nil data for default rendering
+	return plugin.SuccessResponse(dt.NodeMeta{
+		Name: "My Strategy Node",
+		GuiDefinition: dt.GuiDefinition{
+			Controls: []*dt.GuiControl{
+				controls.NewNumberInput("Fast MA Period", "fast_period", controls.WithMinValue(1), controls.WithMaxValue(100)),
+				controls.NewNumberInput("Slow MA Period", "slow_period", controls.WithMinValue(1), controls.WithMaxValue(200)),
 			},
 		},
-		Outputs: []dt.NodePort{
-			// TODO: Define output ports and their data types
-			{
-				Name:      "signal",
-				DataTypes: []dt.DataType{dt.DataTypeSignal},
+		Connections: dt.Connections{
+			Inputs: []dt.NodePort{
+				// TODO: Define input ports and their accepted data types
+				{
+					Name:      "ohlcv",
+					DataTypes: []dt.DataType{dt.DataTypeOHLCVRecord},
+				},
+			},
+			Outputs: []dt.NodePort{
+				// TODO: Define output ports and their data types
+				{
+					Name:      "signal",
+					DataTypes: []dt.DataType{dt.DataTypeSignal},
+				},
 			},
 		},
 	})
